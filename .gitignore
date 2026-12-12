@@ -427,3 +427,21 @@ FodyWeavers.xsd
 *.msix
 *.msm
 *.msp
+
+# --- Python project ---
+.venv/
+venv/
+.env.*
+*.egg-info/
+.pytest_cache/
+
+# Local data: never commit the database or its copies
+tasks.db
+tasks-backup.db
+*.db
+*.db-journal
+*.sqlite3
+
+# OS files
+.DS_Store
+Thumbs.db
