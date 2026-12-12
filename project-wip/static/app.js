@@ -56,7 +56,7 @@ const COMPARATORS = {
 /* 
     write the comments
 */
-function escapeHTML(str) {
+function escapeHTML(value) {
     return String(value ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
@@ -346,7 +346,7 @@ async function toggleTaskPin(taskId) {
 }
 
 function safePriority(value) {
-    return PRIORITY_RANK.include(value) ? value : "medium";
+    return Object.hasOwn(PRIORITY_RANK, value) ? value : "medium";
 }
 
 function safeDate(value) {
