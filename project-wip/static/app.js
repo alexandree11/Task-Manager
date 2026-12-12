@@ -24,11 +24,12 @@ const categorySelect = document.querySelector("#task-category");
 const newCategoryInput = document.querySelector("#add-new-category");
 const categoryFilter = document.querySelector("#category-filter");
 const sortingMenu = document.querySelector("#sort-by-menu");
+const formError = document.querySelector("#form-error");
 
 /* 
     write the comments
 */
-const API = "http://127.0.0.1:8000/api/tasks";
+const API = "/api/tasks";
 
 /* 
     write the comments
@@ -51,6 +52,18 @@ const COMPARATORS = {
     priority: (a,b) => (PRIORITY_RANK[a.priority] || 0) - (PRIORITY_RANK[b.priority] || 0),
     deadline: (a,b) => new Date(a.deadline) - new Date(b.deadline)
 };
+
+/* 
+    write the comments
+*/
+function escapeHTML(str) {
+    return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
 
 /* 
     write the comments
@@ -171,7 +184,7 @@ function openModal() {
 */
 function closeModal() {
     modalOverlay.classList.add("hidden");
-    
+
     saveTaskButton.textContent = "Add";
     modalTitle.textContent = "New task";
 
@@ -182,7 +195,34 @@ function closeModal() {
     setPriority("medium");
     deadlineInput.value = "";
 
-    loadTasks();
+    clearFormError();
+}
+
+function showFormError(message) {
+    formError.textContent = message;
+    formError.classList.remove("hidden");
+}
+
+function clearFormError() {
+    formError.textContent = "";
+    formError.classList.add("hidden");
+}
+
+async function readServerError(response) {
+    try {
+        const data = await response.json();
+        if (Array.isArray(data.detail) && data.detail.length > 0) {
+            const first = data.detail[0];
+            const field = Array.isArray(first.loc) ? first.loc[first.loc.length - 1] : "";
+            return `${field}: ${first.msg}`;
+        }
+        if (typeof data.detail === "string") {
+            return data.detail;
+        }
+    } catch (error) {
+        console.log("Error:", error);
+    }
+    return `Server error (${response.status})`;
 }
 
 /* 
@@ -226,6 +266,7 @@ document.addEventListener("keydown", (e) => {
 */
 saveTaskButton.addEventListener("click", async () => {
     if (isBusy) return;
+    clearFormError();
     const title = taskTitleInput.value.trim();
     const description = descInput.value.trim();
     const priority = currentPriority;
@@ -235,13 +276,17 @@ saveTaskButton.addEventListener("click", async () => {
     const category = readCategory();
     const newCategory = newCategoryInput.value.trim();
 
-    if (!title) return;
+    if (!title) {
+        showFormError("Task name is required");
+        taskTitleInput.focus();
+        return;
+    }
     if (categorySelect.value === NEW_CATEGORY && !newCategory) {
         newCategoryInput.focus();
         return;
     }
     isBusy = true;
-    
+
     let method = "POST";
     let url = API;
 
@@ -258,14 +303,18 @@ saveTaskButton.addEventListener("click", async () => {
         });
 
         if (!response.ok) {
-            console.log("Server response:", await response.text());
+            showFormError(await readServerError(response));
             return;
         }
 
         closeModal();
+        await loadTasks();
     } catch (error) {
         console.log("Error:", error);
-    } finally { isBusy = false; }
+        showFormError("Could not reach the server");
+    } finally {
+        isBusy = false;
+    }
 });
 
 completeTaskButton.addEventListener("click", () => toggleAsCompleted(true));
@@ -296,13 +345,46 @@ async function toggleTaskPin(taskId) {
     }
 }
 
+function safePriority(value) {
+    return PRIORITY_RANK.include(value) ? value : "medium";
+}
+
+function safeDate(value) {
+    if (!value) return null;
+    const text = String(value);
+    return Number.isNaN(Date.parse(text)) ? null : text;
+}
+
+function normalizeTask(raw) {
+    const category = raw.category ? (String(raw.category).trim() || null) : null;
+    return {
+        id: Number(raw.id),
+        title: String(raw.title ?? ""),
+        description: String(raw.description ?? ""),
+        priority: safePriority(raw.priority),
+        is_completed: Number(raw.is_completed) === 1 ? 1 : 0,
+        is_pinned: Number(raw.is_pinned) === 1 ? 1 : 0,
+        category: category,
+        deadline: safeDate(raw.deadline),
+        date_created: safeDate(raw.date_created),
+        date_completed: safeDate(raw.date_completed),
+        pinned_at: safeDate(raw.pinned_at),
+    };
+}
+
 /* 
     write the comments
 */
 async function loadTasks() {
     try {
         const response = await fetch(API);
-        allTasks = await response.json();
+        if (!response.ok) {
+            throw new Error(`Server returned ${response.status}`);
+        }
+        const data = await response.json();
+        allTasks = (Array.isArray(data) ? data : [])
+            .map(normalizeTask)
+            .filter(task => Number.isInteger(task.id));
         fillCategoryFilter();
         renderTasks();
     } catch (error) {
@@ -372,15 +454,6 @@ function getVisibleTasks() {
 /* 
     write the comments
 */
-function escapeHTML(str) {
-    const div = document.createElement("div");
-    div.textContent = str;
-    return div.innerHTML;
-}
-
-/* 
-    write the comments
-*/
 function renderTasks() {
     const tasks = getVisibleTasks();
     
@@ -405,10 +478,10 @@ function renderTasks() {
                     ? `<p class="task-desc">${escapeHTML(task.description)}</p>`
                     : ""}
                 ${task.date_created
-                    ? `<p class="task-created-time" data-created="${task.date_created}">${createdTime(task.date_created)}</p>`
+                    ? `<p class="task-created-time" data-created="${escapeHTML(task.date_created)}">${createdTime(task.date_created)}</p>`
                     : ""}
                 ${task.deadline && !task.is_completed 
-                    ? `<p class="task-deadline-time" data-deadline="${task.deadline}">${deadlineTimeLeft(task.deadline)}</p>`
+                    ? `<p class="task-deadline-time" data-deadline="${escapeHTML(task.deadline)}">${deadlineTimeLeft(task.deadline)}</p>`
                     : ""}
                 ${task.is_completed && task.date_completed
                     ? `<p class="task-completed-time">Completed in ${completionTime(task.date_created, task.date_completed)}</p>`
@@ -511,27 +584,20 @@ function pluralize(count, word) {
 */
 function deadlineTimeLeft(deadline) {
     if (!deadline) { return ""; }
-
     const deadlineDate = new Date(deadline);
+    if (Number.isNaN(deadlineDate.getTime())) { return ""; }
     const timeDiff = deadlineDate - Date.now();
-
-    if (timeDiff <= 0) {
-        return "Overdue";
-    }
-
-    return ("Due in " + timeCountTexted(timeDiff));
+    if (timeDiff <= 0) { return "Overdue"; }
+    return "Due in " + timeCountTexted(timeDiff);
 }
 
 /* 
     write the comments
 */
 function completionTime(dateCreated, dateCompleted) {
-    if(!dateCreated || !dateCompleted) { return "";}
-
-    const creationDate = new Date(dateCreated)
-    const completionDate = new Date(dateCompleted);
-    const timeDiff = completionDate - creationDate;
-
+    if (!dateCreated || !dateCompleted) { return ""; }
+    const timeDiff = new Date(dateCompleted) - new Date(dateCreated);
+    if (Number.isNaN(timeDiff) || timeDiff < 0) { return ""; }
     return timeCountTexted(timeDiff);
 }
 
@@ -550,15 +616,14 @@ function completionTime(dateCreated, dateCompleted) {
 
 */
 function createdTime(dateCreated) {
-    if(!dateCreated) { return ""; }
-
+    if (!dateCreated) { return ""; }
     const creationDate = new Date(dateCreated);
+    if (Number.isNaN(creationDate.getTime())) { return ""; }
     const timeDiff = Date.now() - creationDate;
-
-    if(timeDiff <= 60000) { return "Created less than a minute ago"; }         // THINK ABOUT WHAT IF timeDiff < 0
-
-    return ("Created " + timeCountTexted(timeDiff) + " ago");
+    if (timeDiff <= 60000) { return "Created less than a minute ago"; }
+    return "Created " + timeCountTexted(timeDiff) + " ago";
 }
+
 
 /* 
     a function that counts days, hours, minutes based on the time difference

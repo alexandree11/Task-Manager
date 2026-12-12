@@ -261,6 +261,12 @@ button {
   display: inline-flex; /* Склеивает кнопки внутри в один монолитный блок */
 }
 
+.form-error {
+    margin: 0;
+    font-size: 14px;
+    color: red;
+}
+
 .hidden {
   display: none;
 }

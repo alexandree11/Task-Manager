@@ -27,7 +27,7 @@
     <option value="deadline-desc">Deadline (Latest first)</option>
   </select>
   <select id="category-filter">
-    
+
   </select>
   <button id="open-modal-btn">New task</button>
 
@@ -39,12 +39,10 @@
       <h2 id="modal-title">New task</h2>
       <label>
         Task name
-        <input type="text" id="task-title" placeholder="Task name">
+        <input type="text" id="task-title" placeholder="Task name" maxlength="256">
       </label>
-      <label>
-        Task description
-        <input type="text" id="task-desc" placeholder="Description (optional)">
-      </label>
+      <label>Task description</label>
+      <input type="text" id="task-desc" placeholder="Description (optional)" maxlength="256">
       <div id="priority-buttons">
         <label>Priority</label>
         <div class="priority-btn-group">
@@ -53,17 +51,13 @@
           <button data-priority="high" class="priority-btn">High</button>
         </div>
       </div>
-      <label>
-        Category
-        <select id="task-category">
-        </select>
-        <input type="text" id="add-new-category" placeholder="New category name" class="hidden">
-      </label>
-      <label>
-        Deadline
-        <input type="datetime-local" id="task-deadline">
-      </label>
-
+      <label>Category</label>
+      <select id="task-category">
+      </select>
+      <input type="text" id="add-new-category" placeholder="New category name" class="hidden" maxlength="50">
+      <label>Deadline</label>
+      <input type="datetime-local" id="task-deadline">
+      <p id="form-error" class="form-error hidden"></p>
       <button id="save-task-btn">Add</button>
     </div>
   </div>
