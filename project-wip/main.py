@@ -7,8 +7,8 @@ import sqlite3
 class TaskCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     title: str = Field(min_length=1, max_length=256)
-    priority: Literal["low","medium","high"] = "low"
-    description: str = ''
+    priority: Literal["low","medium","high"] = "medium"
+    description: str = Field(max_length=256)
     deadline: Optional[str] = None
     @field_validator("deadline")
     @classmethod
@@ -17,7 +17,7 @@ class TaskCreate(BaseModel):
             return value
         datetime.fromisoformat(value)
         return value
-    category: Optional[str] = None
+    category: Optional[str] = Field(min_length=1, max_length=256)
 
 class TaskEdit(TaskCreate):
     pass
@@ -98,40 +98,55 @@ def create_task(task: TaskCreate):
 @app.delete("/api/tasks/{task_id}")
 def delete_task(task_id: int):
     connect = get_db_connection()
-    connect.execute("""
-        DELETE FROM tasks 
-        WHERE id=?
-        """, (task_id,))
-    connect.commit()
-    connect.close()
+    try:
+        cursor = connect.cursor()
+        cursor.execute("""
+            DELETE FROM tasks 
+            WHERE id=?
+            """, (task_id,))
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Task not found")
+        connect.commit()
+    finally:
+        connect.close()
     return {"message": "Task deleted successfully."}
 
 @app.patch("/api/tasks/{task_id}/complete")
 def toggle_task_complete(task_id: int):
     timenow = datetime.now(timezone.utc).isoformat()
     connect = get_db_connection()
-    connect.execute("""
-        UPDATE tasks 
-        SET is_completed = NOT is_completed, 
-            date_completed = CASE WHEN is_completed = 1 THEN NULL ELSE ? END 
-        WHERE id=?
-        """, (timenow, task_id))
-    connect.commit()
-    connect.close()
+    try:
+        cursor = connect.cursor()
+        cursor.execute("""
+            UPDATE tasks 
+            SET is_completed = NOT is_completed, 
+                date_completed = CASE WHEN is_completed = 1 THEN NULL ELSE ? END 
+            WHERE id=?
+            """, (timenow, task_id))
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Task not found")
+        connect.commit()
+    finally:
+        connect.close()
     return {"message": "Task status updated successfully"}
 
 @app.patch("/api/tasks/{task_id}/pin")
 def toggle_pin_task(task_id: int):
     timenow = datetime.now(timezone.utc).isoformat()
     connect = get_db_connection()
-    connect.execute("""
-        UPDATE tasks 
-        SET is_pinned = NOT is_pinned, 
-            pinned_at = CASE WHEN is_pinned = 1 THEN NULL ELSE ? END 
-        WHERE id=?
-        """,(timenow, task_id))
-    connect.commit()
-    connect.close()
+    try:
+        cursor = connect.cursor()
+        cursor.execute("""
+            UPDATE tasks 
+            SET is_pinned = NOT is_pinned, 
+                pinned_at = CASE WHEN is_pinned = 1 THEN NULL ELSE ? END 
+            WHERE id=?
+            """,(timenow, task_id))
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Task not found")
+        connect.commit()
+    finally:
+        connect.close()
     return {"message": "Task pin status updated successfully"}
 
 @app.put("/api/tasks/{task_id}")

@@ -97,15 +97,31 @@ function updateActionBar(){
 
 async function toggleCompleteForTasks(items) {
     for (const item of items) {
-        await fetch(`${API}/${item.id}/complete`, 
-            { method: "PATCH" });
+        try {
+            const response = await fetch(`${API}/${item.id}/complete`, 
+                { method: "PATCH" });
+            if (!response.ok) {
+                console.log("Server response:", await response.text());
+                continue;
+            }
+        } catch (error) {
+            console.log("Error:", error);
+        }
     }
 }
 
 async function deleteTasks(items) {
     for (const item of items) {
-        await fetch(`${API}/${item.id}`, 
-            { method: "DELETE" });
+        try {
+            const response = await fetch(`${API}/${item.id}`, 
+                { method: "DELETE" });
+            if (!response.ok) {
+                console.log("Server response:", await response.text());
+                continue;
+            }
+        } catch (error) {
+            console.log("Error:", error);
+        }
     }
 }
 
@@ -129,14 +145,13 @@ async function toggleAsCompleted(fromActive){
 
 deleteTaskButton.addEventListener("click", async () => {
     if(isBusy) return;
-    const confirmDelete = confirm(`Do you want to delete ${pluralize(getSelectedTasks.length+1,"task")}?`);
+    const selectedTasks = getSelectedTasks();
+    if (selectedTasks.length < 1) return;
+    const confirmDelete = confirm(`Do you want to delete ${pluralize(selectedTasks.length,"task")}?`);
     if(!confirmDelete) return;
     isBusy = true;
     try {
-        const selectedTasks = getSelectedTasks();
-        if (selectedTasks.length < 1) { return; }
         await deleteTasks(selectedTasks);
-        // selectedIds.clear();
     } finally {
         await loadTasks();
         isBusy = false;
@@ -173,7 +188,7 @@ function closeModal() {
 /* 
     write the comments
 */
-openModalButton.addEventListener("click", async () => {
+openModalButton.addEventListener("click", () => {
     fillCategorySelect();
     openModal();
 });
@@ -190,7 +205,7 @@ categorySelect.addEventListener("change", () => {
 categoryFilter.addEventListener("change", () => {
     currentCategory = categoryFilter.value;
     renderTasks();
-})
+});
 
 /* 
     write the comments
@@ -210,6 +225,7 @@ document.addEventListener("keydown", (e) => {
     write the comments
 */
 saveTaskButton.addEventListener("click", async () => {
+    if (isBusy) return;
     const title = taskTitleInput.value.trim();
     const description = descInput.value.trim();
     const priority = currentPriority;
@@ -217,8 +233,14 @@ saveTaskButton.addEventListener("click", async () => {
         ? new Date(deadlineInput.value).toISOString()
         : null;
     const category = readCategory();
+    const newCategory = newCategoryInput.value.trim();
 
     if (!title) return;
+    if (categorySelect.value === NEW_CATEGORY && !newCategory) {
+        newCategoryInput.focus();
+        return;
+    }
+    isBusy = true;
     
     let method = "POST";
     let url = API;
@@ -243,7 +265,7 @@ saveTaskButton.addEventListener("click", async () => {
         closeModal();
     } catch (error) {
         console.log("Error:", error);
-    }
+    } finally { isBusy = false; }
 });
 
 completeTaskButton.addEventListener("click", () => toggleAsCompleted(true));
@@ -252,17 +274,26 @@ clearSelectedTasksButton.addEventListener("click", () => clearSelectedTasks());
 
 function clearSelectedTasks(){
     selectedIds.clear();
-    loadTasks();
+    renderTasks();
 }
 
 /* 
     write the comments
 */
 async function toggleTaskPin(taskId) {
-    await fetch(`${API}/${taskId}/pin`, {
-        method: "PATCH"
-    });
+    try {
+        const response = await fetch(`${API}/${taskId}/pin`, {
+            method: "PATCH"
+        });
+        if (!response.ok) {
+            console.log("Server response:", await response.text());
+            return;
+        }
+    } catch (error) {
+        console.log("Error:", error);
+    } finally {
     loadTasks();
+    }
 }
 
 /* 
@@ -282,7 +313,7 @@ async function loadTasks() {
 function getCategories() {
     const uniqueCategories = new Set(allTasks
         .map(t => t.category?.trim())
-        .filter(Boolean))
+        .filter(Boolean));
     return [...uniqueCategories].sort((a,b) => a.localeCompare(b));
 }
 
@@ -303,14 +334,14 @@ function getVisibleTasks() {
                 || (currentFilter === "completed" && task.is_completed);
 
             const matchesSearch =
-                !q ||
-                task.title.toLowerCase().includes(q) ||
-                (task.description || "").toLowerCase().includes(q);
+                !q 
+                || (task.title.toLowerCase().includes(q) )
+                || (task.description || "").toLowerCase().includes(q);
 
             const matchesCategory = 
                 currentCategory === "" 
-                || currentCategory === NO_CATEGORY && !task.category
-                || task.category === currentCategory;
+                || (currentCategory === NO_CATEGORY && task.category === null)
+                || (task.category === currentCategory);
 
             return matchesStatus && matchesSearch && matchesCategory;
         })
@@ -362,14 +393,6 @@ function renderTasks() {
         return;
     }
 
-/*
-    REPLACE CHECKBOX WITH "Completed" BUTTON
-    CHANGE CLASS STYLE FROM TASK-DEADLINE TO A NEW ONE
-    REWORK CLASS STYLE .TASK-DEADLINE
-    CHANGE CLASS STYLE FROM TASK-DEADLINE TO A NEW ONE
-    MAYBE THINK ABOUT STYLING
-    STYLIZE WITH A PIN/UNPIN BUTTON
-*/
     container.innerHTML = tasks.map(task => `
         <div class="task-item ${task.is_completed ? "completed" : ""}">     
             <input type="checkbox" class="select-task-checkbox" data-id="${task.id}"
@@ -464,7 +487,7 @@ function fillCategoryFilter() {
     }
     categoryFilter.value = currentCategory;
     if(categoryFilter.selectedIndex === -1) {
-        categoryFilter = "";
+        currentCategory = "";
         categoryFilter.value = "";
     }
 }
