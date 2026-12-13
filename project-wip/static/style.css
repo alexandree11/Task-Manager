@@ -405,7 +405,7 @@ h1 {
 /* ---------- Панель действий ---------- */
 .action-bar {
     position: fixed;
-    bottom: 16px;
+    top: 16px;
     left: 50%;
     transform: translateX(-50%);
     z-index: 900;
