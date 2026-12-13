@@ -3,7 +3,7 @@
     const root = document.documentElement;
 
     let saved = null;
-    try { saved = localStorage.getItem(KEY); } catch (error) { /* хранилище недоступно */ }
+    try { saved = localStorage.getItem(KEY); } catch (error) { /* storage is unavailable */ }
 
     const prefersDark = window.matchMedia
         && window.matchMedia("(prefers-color-scheme: dark)").matches;

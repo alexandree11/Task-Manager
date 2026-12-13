@@ -1,6 +1,4 @@
-/* 
-    write the comments
-*/
+// DOM references. Each element is queried once and reused everywhere
 const container = document.querySelector("#user-container");
 const saveTaskButton = document.querySelector("#save-task-btn");
 const taskTitleInput = document.querySelector("#task-title");
@@ -26,14 +24,11 @@ const categoryFilter = document.querySelector("#category-filter");
 const sortingMenu = document.querySelector("#sort-by-menu");
 const formError = document.querySelector("#form-error");
 
-/* 
-    write the comments
-*/
+// Relative URL of the tasks API (the page and the API share one server)
 const API = "/api/tasks";
 
-/* 
-    write the comments
-*/
+// Application state. allTasks mirrors the server; the other values describe
+// what the user currently sees (filters, sorting, selection, modal mode)
 let allTasks = [];
 let currentFilter = "all";
 let currentPriority = "medium";
@@ -53,9 +48,7 @@ const COMPARATORS = {
     deadline: (a,b) => new Date(a.deadline) - new Date(b.deadline)
 };
 
-/* 
-    write the comments
-*/
+// Escapes the five HTML-special characters. Safe for text and for attribute values
 function escapeHTML(value) {
     return String(value ?? "")
         .replace(/&/g, "&amp;")
@@ -65,9 +58,9 @@ function escapeHTML(value) {
         .replace(/'/g, "&#39;");
 }
 
-/* 
-    write the comments
-*/
+
+// Event delegation: one click handler for the whole list. closest("[data-id]")
+// finds the clicked control even when the click lands on a nested <span>
 container.addEventListener("click", (e) => {
     const target = e.target.closest("[data-id]");
     if (!target) return;
@@ -83,6 +76,8 @@ container.addEventListener("click", (e) => {
     } 
 });
 
+// Adds or removes a task from the selection and refreshes the action bar.
+// Only the card highlight is updated, so the list is not re-rendered
 function toggleTaskSelect(taskId){
     const id = Number(taskId);
     if(selectedIds.has(id)){
@@ -95,10 +90,13 @@ function toggleTaskSelect(taskId){
     updateActionBar();
 }
 
+// Returns the full task objects for the currently selected ids
 function getSelectedTasks(){
     return allTasks.filter(t => selectedIds.has(t.id));
 }
 
+// Shows or hides the action bar and updates its counter. Complete and Return
+// appear only when the selection contains tasks they apply to
 function updateActionBar(){
     actionBar.classList.toggle("hidden", selectedIds.size < 1);
     actionBarTaskCounter.textContent = `${selectedIds.size} selected`;
@@ -111,6 +109,8 @@ function updateActionBar(){
     returnTaskButton.classList.toggle("hidden", !hasCompleted);
 }
 
+// Sends one PATCH request per task, one after another, to toggle its completed
+// state. Does not reload the list: the caller does that once at the end
 async function toggleCompleteForTasks(items) {
     for (const item of items) {
         try {
@@ -126,6 +126,7 @@ async function toggleCompleteForTasks(items) {
     }
 }
 
+// Sends one DELETE request per task, one after another. Does not reload the list
 async function deleteTasks(items) {
     for (const item of items) {
         try {
@@ -141,9 +142,9 @@ async function deleteTasks(items) {
     }
 }
 
-/* 
-    write the comments
-*/
+// Toggles the completed state of the selected tasks that are active
+// (fromActive = true) or already completed (fromActive = false). Only the
+// processed tasks leave the selection. isBusy blocks double clicks
 async function toggleAsCompleted(fromActive){
     if(isBusy) return;
     const selected = getSelectedTasks().filter(t => 
@@ -159,6 +160,8 @@ async function toggleAsCompleted(fromActive){
     }
 }
 
+// Deletes all selected tasks after a single confirmation. Cancelling keeps
+// the selection untouched
 deleteTaskButton.addEventListener("click", async () => {
     if(isBusy) return;
     const selectedTasks = getSelectedTasks();
@@ -174,17 +177,14 @@ deleteTaskButton.addEventListener("click", async () => {
     }
 });
 
-/* 
-    write the comments
-*/
+// Shows the modal and focuses the first field
 function openModal() {
     modalOverlay.classList.remove("hidden");
     taskTitleInput.focus();
 }
 
-/* 
-    write the comments
-*/
+// Hides the modal and resets it to "create" mode: default texts, empty fields,
+// medium priority and no error message
 function closeModal() {
     modalOverlay.classList.add("hidden");
 
@@ -201,16 +201,20 @@ function closeModal() {
     clearFormError();
 }
 
+// Shows a message under the form fields
 function showFormError(message) {
     formError.textContent = message;
     formError.classList.remove("hidden");
 }
 
+// Hides and clears the form error message
 function clearFormError() {
     formError.textContent = "";
     formError.classList.add("hidden");
 }
 
+// Extracts a short readable message from a failed response (FastAPI returns
+// validation errors as a list in "detail")
 async function readServerError(response) {
     try {
         const data = await response.json();
@@ -228,15 +232,15 @@ async function readServerError(response) {
     return `Server error (${response.status})`;
 }
 
-/* 
-    write the comments
-*/
+// Opening for a new task: build the category list first, then show the modal
 openModalButton.addEventListener("click", () => {
     fillCategorySelect();
     openModal();
 });
+
 closeModalButton.addEventListener("click", closeModal);
-    
+
+// Shows the "new category" text field only while that option is selected
 categorySelect.addEventListener("change", () => {
     const isNewCategory = categorySelect.value === NEW_CATEGORY;
     newCategoryInput.classList.toggle("hidden", !isNewCategory);
@@ -245,28 +249,25 @@ categorySelect.addEventListener("change", () => {
     }
 });
 
+// Category filter above the list. Only re-renders, the data is already loaded
 categoryFilter.addEventListener("change", () => {
     currentCategory = categoryFilter.value;
     renderTasks();
 });
 
-/* 
-    write the comments
-*/
+// Clicking the dark backdrop (but not the modal itself) closes the modal
 modalOverlay.addEventListener("click", (e) => {
     if (e.target === modalOverlay) closeModal();
 });
 
-/* 
-    write the comments
-*/
+// Escape closes the modal
 document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeModal();
 });
 
-/* 
-    write the comments
-*/
+// Creates a task (POST) or saves the edited one (PUT). Reads and validates
+// every field first, then sends JSON. Server validation errors are shown
+// inside the modal instead of being silently logged
 saveTaskButton.addEventListener("click", async () => {
     if (isBusy) return;
     clearFormError();
@@ -324,14 +325,13 @@ completeTaskButton.addEventListener("click", () => toggleAsCompleted(true));
 returnTaskButton.addEventListener("click", () => toggleAsCompleted(false));
 clearSelectedTasksButton.addEventListener("click", () => clearSelectedTasks());
 
+// Clears the whole selection and refreshes the list
 function clearSelectedTasks(){
     selectedIds.clear();
     renderTasks();
 }
 
-/* 
-    write the comments
-*/
+// Toggles the pinned state of one task on the server, then reloads the list
 async function toggleTaskPin(taskId) {
     try {
         const response = await fetch(`${API}/${taskId}/pin`, {
@@ -348,6 +348,8 @@ async function toggleTaskPin(taskId) {
     }
 }
 
+// Defence in depth: data from the server is never trusted blindly. These helpers
+// force every field into a safe type before it reaches the page
 function safePriority(value) {
     return Object.hasOwn(PRIORITY_RANK, value) ? value : "medium";
 }
@@ -375,9 +377,8 @@ function normalizeTask(raw) {
     };
 }
 
-/* 
-    write the comments
-*/
+// Loads all tasks from the server, cleans them, rebuilds the category filter
+// (before rendering, so a vanished category is reset) and renders the list
 async function loadTasks() {
     try {
         const response = await fetch(API);
@@ -395,6 +396,7 @@ async function loadTasks() {
     }
 }
 
+// Returns the sorted list of unique, non-empty categories used by the tasks
 function getCategories() {
     const uniqueCategories = new Set(allTasks
         .map(t => t.category?.trim())
@@ -402,9 +404,9 @@ function getCategories() {
     return [...uniqueCategories].sort((a,b) => a.localeCompare(b));
 }
 
-/* 
-    write the comments
-*/
+// Applies the status filter, search text and category filter, then sorts.
+// Pinned tasks always come first (most recently pinned on top). When sorting by
+// deadline, tasks without a deadline always go last, in both directions
 function getVisibleTasks() {
     const q = searchQuery.trim().toLowerCase();
     const [key, direction] = currentSort.split("-");
@@ -454,9 +456,8 @@ function getVisibleTasks() {
         });
 }
 
-/* 
-    write the comments
-*/
+// Renders the visible tasks into the list. Selection, counter and action bar are
+// refreshed first so they never show stale values (also for an empty list)
 function renderTasks() {
     const tasks = getVisibleTasks();
     
@@ -507,9 +508,7 @@ function renderTasks() {
     `).join("");
 }
 
-/* 
-    write the comments
-*/
+// Status filter buttons: remember the choice, move the highlight, re-render
 filterButtonsContainer.addEventListener("click", (e) => {
     const button = e.target.closest(".filter-btn");
     if (!button) return;
@@ -521,17 +520,21 @@ filterButtonsContainer.addEventListener("click", (e) => {
     renderTasks();
 });
 
+// Priority buttons in the modal: the click is handled by setPriority
 priorityButtonsContainer.addEventListener("click", (e) => {
     if(e.target.classList.contains("priority-btn")) {
         setPriority(e.target.dataset.priority);
     }
 });
 
+// Sort menu: the value looks like "key-direction", for example "title-desc"
 sortingMenu.addEventListener("change", () => {
     currentSort = sortingMenu.value;
     renderTasks();
 });
 
+// Stores the chosen priority and highlights the matching button. State and
+// highlight must always change together
 function setPriority(value) {
     currentPriority = value;
     document.querySelectorAll(".priority-btn").forEach(b => 
@@ -539,17 +542,22 @@ function setPriority(value) {
     );
 }
 
+// Live search: filters the list on every keystroke
 searchInput.addEventListener("input", (e) => {
     searchQuery = e.target.value;
     renderTasks();
 });
 
+// Returns the category to send: null for "No category", the selected name, or
+// the trimmed text typed into the "new category" field
 function readCategory() {
     if(categorySelect.value !== NEW_CATEGORY) return categorySelect.value || null;
     const newCategory = newCategoryInput.value.trim();
     return (newCategory || null);
 }
 
+// Rebuilds the category <select> of the modal from the existing categories and
+// selects `chosen`. Options are created through the DOM, so no escaping is needed
 function fillCategorySelect(chosen = "") {
     categorySelect.innerHTML = "";
     categorySelect.add(new Option("No category", ""));
@@ -562,6 +570,8 @@ function fillCategorySelect(chosen = "") {
     newCategoryInput.value = "";
 }
 
+// Rebuilds the category filter above the list. If the selected category no
+// longer exists, the filter resets to "All categories"
 function fillCategoryFilter() {
     categoryFilter.innerHTML = "";
     categoryFilter.add(new Option("All categories", ""));
@@ -576,6 +586,8 @@ function fillCategoryFilter() {
     }
 }
 
+// Removes from the selection every task that is no longer visible, so actions
+// never touch tasks the user cannot see
 function dropGhostedSelection(items) {
     const visibleTasksIds = new Set(items.map(item => item.id));
     for(const taskId of selectedIds){
@@ -583,16 +595,13 @@ function dropGhostedSelection(items) {
     }
 }
 
-/* 
-    write the comments
-*/
+// Returns "N word" with an "s" added unless N is exactly 1
 function pluralize(count, word) {
     return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
-/* 
-    write the comments
-*/
+
+// Text for the deadline label: "Due in 2 days, 3 hours" or "Overdue"
 function deadlineTimeLeft(deadline) {
     if (!deadline) { return ""; }
     const deadlineDate = new Date(deadline);
@@ -602,9 +611,7 @@ function deadlineTimeLeft(deadline) {
     return "Due in " + timeCountTexted(timeDiff);
 }
 
-/* 
-    write the comments
-*/
+// Text for the "completed in" label: time between creation and completion
 function completionTime(dateCreated, dateCompleted) {
     if (!dateCreated || !dateCompleted) { return ""; }
     const timeDiff = new Date(dateCompleted) - new Date(dateCreated);
@@ -612,20 +619,8 @@ function completionTime(dateCreated, dateCompleted) {
     return timeCountTexted(timeDiff);
 }
 
-/* 
-    this function displays the time when the task was created
-    takes dateCreated parameter which stores the information when the task was created
-    if the task doesnt have such information we return an empty string so nothing will
-        be returned and stop the execution of the function
-    firstly we change the format of the information using Date function and store it in creationDate
-        so we follow the ISO-format for the time
-    timeDiff calculates the difference between current time and the time the task was created
-    if time difference is less or equal than a minute(60000 milliseconds) we return a string
-        that says "Created less than a minute ago" and stop the function
-    otherwise we return "Created [formatted time converted to text using timeCountTexted] ago"
-        for example: "Created 3 hours, 11 minutes ago"
-
-*/
+// Text for the "created ... ago" label. Anything under a minute reads as
+// "less than a minute"
 function createdTime(dateCreated) {
     if (!dateCreated) { return ""; }
     const creationDate = new Date(dateCreated);
@@ -635,33 +630,9 @@ function createdTime(dateCreated) {
     return "Created " + timeCountTexted(timeDiff) + " ago";
 }
 
-
-/* 
-    a function that counts days, hours, minutes based on the time difference
-    timeDiff is difference between the date task was created and current time
-                                   the date task is due and current time
-                                   the date task was created and completed (basically completion time)
-    we use Math.floor function to get rid of floating point numbers and keep them integers
-    Math.floor function can be changed to Math.ceil function which is better for counting
-    time until deadline, but i dont think its a big deal
-
-    in timeParts we create a list of pairs: 1st element is the count
-                                            2nd element is the measurement
-
-    in timeLeft we using: 
-        .filter() we get rid of zeros like 0 days, 0 hours by checking if the 1st
-                element is greater than zero
-        .slice() creating a list of minimum size of 0 and maximum of 2 elements(pairs)
-        .map() we pass each element to pluralize function(parameter1 = 1st element of the pair
-                                                          parameter2 = 2nd element of the pair)
-        .join() we concatenate them with a coma between them for better formatting
-    
-    returning as string (pair1[1st el] pair1[2nd el], pair2[1st el] pair2[2nd el])
-        for example: "1 day 22 hours"
-    or if after slicing we have 0 elements and the new list is empty
-        for example: the value for each 1st elements of each pair was less than 0
-        we return a string that says "less than a minute"
-*/
+// Converts a duration in milliseconds into text with at most two units
+// (days, hours, minutes), for example "1 day, 22 hours". Zero units are
+// skipped; under a minute it returns "less than a minute"
 function timeCountTexted(timeDiff) {
     const days = Math.floor(timeDiff / 86400000);
     const restDays = timeDiff % 86400000;
@@ -680,26 +651,13 @@ function timeCountTexted(timeDiff) {
     return (timeLeft || "less than a minute");
 }
 
-/* 
-    a function that counts already filtered tasks and shows how many are there out of total
-    for example: how many tasks completed out of total
-    for completed: N tasks out of Total
-
-    we call the function that already filtered the list and gives us the amount of tasks 
-    that are counted using tasks.length in getVisibleTasks function
-*/
+// Shows "Showing N of M tasks": visible tasks out of all tasks
 function updateTaskCounter(visibleTasksCount) {
     taskCounterText.textContent = `Showing ${visibleTasksCount} of ${pluralize(allTasks.length, "task")}`;
 }
 
-/* 
-    live timer for when is the deadline and when was the task created
-    the function scans the whole app for the attributes called "data-created" and "data-deadline"
-    for each of such attributes we take the parameter from these attributes and map them as an element
-    then checking with if the attribute is "data-created" then we change the text shown in the render
-    tasks using its parameter
-    same if the attribute is "data-deadline"
-*/
+// Refreshes the live time labels. They carry their source date in data-created
+// or data-deadline, so only the text is updated and the list is not re-rendered
 function updateTimes(){
     document.querySelectorAll("[data-created], [data-deadline]").forEach(element => {
         if(element.dataset.created) { element.textContent = createdTime(element.dataset.created); }
@@ -707,9 +665,8 @@ function updateTimes(){
     });
 }
 
-/* 
-    write comments for open "edit task" modal window funtion
- */
+// Opens the modal in "edit" mode: switches the texts to Save, fills every field
+// from the task and remembers its id, so saving sends PUT instead of POST
 function editTaskModal(taskId){
     const task = allTasks.find(t => t.id === Number(taskId));
     if (!task) return;
@@ -727,6 +684,8 @@ function editTaskModal(taskId){
     openModal();
 }
 
+// Converts an ISO date into the "YYYY-MM-DDTHH:MM" local format that the
+// datetime-local input understands
 function isoToLocalFormat(deadline) {
     if (!deadline) { return ""; }
     const deadlineDate = new Date(deadline);
@@ -741,8 +700,6 @@ function isoToLocalFormat(deadline) {
     return formattedDate;
 }
 
-/* 
-    write the comments
-*/
+// Refresh the time labels every 10 seconds and load the tasks once the page is ready
 setInterval(updateTimes, 10000);
 document.addEventListener("DOMContentLoaded", loadTasks);
