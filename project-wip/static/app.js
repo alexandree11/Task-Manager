@@ -333,6 +333,8 @@ function clearSelectedTasks(){
 
 // Toggles the pinned state of one task on the server, then reloads the list
 async function toggleTaskPin(taskId) {
+    if (isBusy) return;
+    isBusy = true;
     try {
         const response = await fetch(`${API}/${taskId}/pin`, {
             method: "PATCH"
@@ -344,7 +346,8 @@ async function toggleTaskPin(taskId) {
     } catch (error) {
         console.log("Error:", error);
     } finally {
-    loadTasks();
+        isBusy = false;
+        await loadTasks();
     }
 }
 

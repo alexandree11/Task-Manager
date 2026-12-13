@@ -201,5 +201,10 @@ def edit_task(task_id: int, task: TaskEdit):
         ensure_found(cursor)
     return {"message": "Task updated successfully"}
 
+
+
+
+# The page is served ONLY from the static folder (never from the project root).
+# This block must stay at the very end of the file, after all /api routes.
 if STATIC_DIR.is_dir():
     app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")
