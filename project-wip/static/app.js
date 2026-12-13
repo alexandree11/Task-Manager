@@ -35,7 +35,7 @@ const API = "/api/tasks";
     write the comments
 */
 let allTasks = [];
-let currentFilter = "active";
+let currentFilter = "all";
 let currentPriority = "medium";
 let currentCategory = "";
 let searchQuery = "";
@@ -88,6 +88,9 @@ function toggleTaskSelect(taskId){
     if(selectedIds.has(id)){
         selectedIds.delete(id);
     } else { selectedIds.add(id); }
+
+    const checkbox = container.querySelector(`.select-task-checkbox[data-id="${id}"]`);
+    checkbox?.closest(".task-item")?.classList.toggle("selected", selectedIds.has(id));
 
     updateActionBar();
 }
@@ -467,11 +470,10 @@ function renderTasks() {
     }
 
     container.innerHTML = tasks.map(task => `
-        <div class="task-item ${task.is_completed ? "completed" : ""}">     
+        <div class="task-item ${task.is_completed ? "completed" : ""} ${task.is_pinned ? "pinned" : ""} ${selectedIds.has(task.id) ? "selected" : ""}">
             <input type="checkbox" class="select-task-checkbox" data-id="${task.id}"
-                ${selectedIds.has(task.id)                                                                     
-                    ? "checked" 
-                    : ""}>
+                aria-label="Select task"
+                ${selectedIds.has(task.id) ? "checked" : ""}>
             <div class="task-info">
                 <h3 class="task-title">${escapeHTML(task.title)}</h3>
                 ${task.description
@@ -480,22 +482,27 @@ function renderTasks() {
                 ${task.date_created
                     ? `<p class="task-created-time" data-created="${escapeHTML(task.date_created)}">${createdTime(task.date_created)}</p>`
                     : ""}
-                ${task.deadline && !task.is_completed 
+                ${task.deadline && !task.is_completed
                     ? `<p class="task-deadline-time" data-deadline="${escapeHTML(task.deadline)}">${deadlineTimeLeft(task.deadline)}</p>`
                     : ""}
                 ${task.is_completed && task.date_completed
                     ? `<p class="task-completed-time">Completed in ${completionTime(task.date_created, task.date_completed)}</p>`
                     : ""}
             </div>
-            <div class="category-priority">
-                <span class="category">Category: ${escapeHTML(task.category === null ? "No category" : task.category)}</span>
-                <span class="priority-${task.priority}">Priority: ${escapeHTML(task.priority)}</span>
+            <div class="task-meta">
+                ${task.category
+                    ? `<span class="pill category">${escapeHTML(task.category)}</span>`
+                    : ""}
+                <span class="pill priority-${task.priority}">${escapeHTML(task.priority)}</span>
             </div>
-            ${!task.is_completed
-                ? `<button class="edit-task-btn" data-id="${task.id}"><span>Edit</span></button>` : ""}
-            ${task.is_pinned                                                                            
-                ? `<button class="unpin-task-btn" data-id="${task.id}"><span>Unpin</span></button>`
-                : `<button class="pin-task-btn" data-id="${task.id}"><span>Pin</span></button>`}    
+            <div class="task-actions">
+                ${!task.is_completed
+                    ? `<button class="edit-task-btn" data-id="${task.id}"><span>Edit</span></button>`
+                    : ""}
+                ${task.is_pinned
+                    ? `<button class="unpin-task-btn" data-id="${task.id}"><span>Unpin</span></button>`
+                    : `<button class="pin-task-btn" data-id="${task.id}"><span>Pin</span></button>`}
+            </div>
         </div>
     `).join("");
 }
@@ -504,10 +511,14 @@ function renderTasks() {
     write the comments
 */
 filterButtonsContainer.addEventListener("click", (e) => {
-    if (e.target.classList.contains("filter-btn")) {
-        currentFilter = e.target.dataset.filter;
-        renderTasks();
-    }
+    const button = e.target.closest(".filter-btn");
+    if (!button) return;
+
+    currentFilter = button.dataset.filter;
+    filterButtonsContainer.querySelectorAll(".filter-btn").forEach(b =>
+        b.classList.toggle("selected", b === button)
+    );
+    renderTasks();
 });
 
 priorityButtonsContainer.addEventListener("click", (e) => {

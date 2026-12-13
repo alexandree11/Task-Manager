@@ -3,60 +3,80 @@
 
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>To Do List</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
+  <script src="theme.js"></script>
 </head>
 
 <body>
-  <p id="task-counter">...</p>
-  <div id="filter-buttons">
-    <button class="filter-btn" data-filter="all">All</button>
-    <button class="filter-btn selected" data-filter="active">Active</button>
-    <button class="filter-btn" data-filter="completed">Completed</button>
-  </div>
+  <main class="app">
+    <header class="app-header">
+      <div class="title-row">
+        <h1>Tasks list</h1>
+        <button id="theme-toggle" type="button" aria-pressed="false">Night mode</button>
+      </div>
+      <p id="task-counter">...</p>
+      <div id="filter-buttons" role="group" aria-label="Filter by status">
+        <button class="filter-btn selected" data-filter="all">All</button>
+        <button class="filter-btn" data-filter="active">Active</button>
+        <button class="filter-btn" data-filter="completed">Completed</button>
+      </div>
+    </header>
 
-  <h1>Tasks list</h1>
-  <select id="sort-by-menu">
-    <option value="created-asc" selected>Date created (Oldest first)</option>
-    <option value="created-desc">Date created (Newest first)</option>
-    <option value="title-asc">Name (A-Z)</option>
-    <option value="title-desc">Name (Z-A)</option>
-    <option value="priority-asc">Priority (Lowest first)</option>
-    <option value="priority-desc">Priority (Highest first)</option>
-    <option value="deadline-asc">Deadline (Closest first)</option>
-    <option value="deadline-desc">Deadline (Latest first)</option>
-  </select>
-  <select id="category-filter">
+    <div class="toolbar">
+      <input type="search" id="search-input" placeholder="Search tasks..." aria-label="Search tasks">
+      <select id="sort-by-menu" aria-label="Sort tasks">
+        <option value="created-asc" selected>Date created (Oldest first)</option>
+        <option value="created-desc">Date created (Newest first)</option>
+        <option value="title-asc">Name (A-Z)</option>
+        <option value="title-desc">Name (Z-A)</option>
+        <option value="priority-asc">Priority (Lowest first)</option>
+        <option value="priority-desc">Priority (Highest first)</option>
+        <option value="deadline-asc">Deadline (Closest first)</option>
+        <option value="deadline-desc">Deadline (Latest first)</option>
+      </select>
+      <select id="category-filter" aria-label="Filter by category"></select>
+      <button id="open-modal-btn" class="primary">New task</button>
+    </div>
 
-  </select>
-  <button id="open-modal-btn">New task</button>
-
-  <input type="search" id="search-input" placeholder="Search tasks...">
+    <div id="user-container" class="task-container"></div>
+  </main>
 
   <div id="modal-overlay" class="modal-overlay hidden">
-    <div class="modal">
-      <button id="close-modal-btn" class="modal-close">×</button>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button id="close-modal-btn" class="modal-close" aria-label="Close">×</button>
       <h2 id="modal-title">New task</h2>
+
       <label>
         Task name
         <input type="text" id="task-title" placeholder="Task name" maxlength="256">
       </label>
-      <label>Task description</label>
-      <input type="text" id="task-desc" placeholder="Description (optional)" maxlength="256">
+      <label>
+        Task description
+        <input type="text" id="task-desc" placeholder="Description (optional)" maxlength="256">
+      </label>
+
       <div id="priority-buttons">
-        <label>Priority</label>
+        <span>Priority</span>
         <div class="priority-btn-group">
           <button data-priority="low" class="priority-btn">Low</button>
           <button data-priority="medium" class="priority-btn selected">Medium</button>
           <button data-priority="high" class="priority-btn">High</button>
         </div>
       </div>
-      <label>Category</label>
-      <select id="task-category">
-      </select>
-      <input type="text" id="add-new-category" placeholder="New category name" class="hidden" maxlength="50">
-      <label>Deadline</label>
-      <input type="datetime-local" id="task-deadline">
+
+      <label>
+        Category
+        <select id="task-category"></select>
+        <input type="text" id="add-new-category" placeholder="New category name" class="hidden" maxlength="50">
+      </label>
+      <label>
+        Deadline
+        <input type="datetime-local" id="task-deadline">
+      </label>
+
       <p id="form-error" class="form-error hidden"></p>
       <button id="save-task-btn">Add</button>
     </div>
@@ -69,8 +89,6 @@
     <button id="delete-task-btn">Delete</button>
     <button id="clear-selected">Clear</button>
   </div>
-
-  <div id="user-container" class="task-container"></div>
 
   <script src="app.js"></script>
 </body>
