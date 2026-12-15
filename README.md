@@ -3,9 +3,6 @@
 A local to-do application with deadlines, categories, pinning, bulk actions and a night mode.
 Backend: FastAPI + SQLite. Frontend: vanilla JavaScript, HTML and CSS, with no frameworks and no build step.
 
-![Light theme](docs/screenshot-light.png)
-![Dark theme](docs/screenshot-dark.png)
-
 ## Features
 
 - Create, edit, complete, return, pin and delete tasks
